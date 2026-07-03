@@ -26,6 +26,10 @@ PE's publishing rule (projecteuler.net/about#publish) restricts public solution 
 - **Solution code** — no `.cpp` / `.py` / `.go` source files
 - **Hints that narrow approach** — anything about the answer's size, sign, form or precision, the integer or float width a solve needs, the shape of the search space, or why one attempt was slow and another fast. Naming the kind of bug a solve had (overflow, truncation, precision) is a hint too.
 
+## METHODOLOGY.md is normative
+
+`METHODOLOGY.md` (added 2026-07-03) is the normative spec: per-invocation metric, 2-or-3 corroborated sampling, process-contract gate (untimed-work / parallel-execution / near-zero-time), solo-bench environment rule, serial-vs-parallel-class concurrency policy (`data/parallel.json`), geomean-over-common-set rankings. Where older narrative disagrees, METHODOLOGY.md wins. Change methodology → update METHODOLOGY.md in the same commit.
+
 ## Pre-commit checklist
 
 Before committing changes to this repo, scan for:
