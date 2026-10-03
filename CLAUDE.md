@@ -19,6 +19,7 @@ PE's publishing rule (projecteuler.net/about#publish) restricts public solution 
 ### NEVER allowed in the public repo: raw bench data files (post-2026-05-25 SQLite migration)
 - **No `data/*.json` bench files. No `*.db` files.** The public repo carries ONLY rendered narrative (RESULTS.md, JOURNEY.md, README.md) and charts/*.png|svg. All raw bench data lives in the **gitignored** `data/bench-private.db` (SQLite, with answer column).
 - The `sanitization_gate.py` pre-commit hook enforces this at the file-system boundary: any staged file under `data/` not on the small config-allowlist (`tiers.json`, `parked.json`, `difficulty.json`, `levels.json`) gets rejected. Leak prevention is now structural, not field-stripping.
+- The `readme_coverage_gate.py` pre-commit hook (runs after the sanitization gate) fails the commit when README.md's tier-table `N/M` counts, ranges, or "1 to <K>" intro disagree with `data/bench-private.db`. After benching a new problem, update those README lines in the same commit. Skips silently if the DB is absent. Hooks live in untracked `.git/hooks/pre-commit` — re-create it on a fresh clone.
 
 ### NEVER allowed in this repo (for problems >100)
 - **Answer values in any form** — no answers in MDs, RESULTS, READMEs, scripts. (For ≤100 narrative use is OK per the rule above.)
