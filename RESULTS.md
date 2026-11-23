@@ -1,12 +1,12 @@
 # Project Euler — Cross-Language Benchmarks
 
-> **Scope: 4557 in-scope cells across 1019 problems × tiered languages — 4557 measured (100.0% coverage).**
+> **Scope: 4560 in-scope cells across 1020 problems × tiered languages — 4560 measured (100.0% coverage).**
 > The cross-language ranking below is computed over the **200-problem common set** (problems in 1-200 where every language has a passing measurement) — the apples-to-apples Foundation comparison surface.  Per-tier rankings and coverage detail appear further below.
 > Growing carefully — each new problem and language is audited for state-leak
 > safety, verified for answer correctness, and added only when it cleanly fits the
 > measurement methodology.  See [JOURNEY.md](JOURNEY.md) for the full story of how
 > we got here, including the reset from 200+ problems back to a verified 10×10
-> core, then the disciplined expansion to today's 1019-problem scope.
+> core, then the disciplined expansion to today's 1020-problem scope.
 
 ## Foundation — Tier 1 (10 languages, problems 1-200)
 
@@ -70,15 +70,15 @@ Same scatter as the Foundation chart, restricted to the tier-2 active languages 
 
 The frontier verification trio — C++, Go, Rust — on problems above 300. 3-way cross-language agreement is the verification protocol (strictly stronger than 2-way; see JOURNEY.md "Tier Reframing" episode for the p254 lesson that motivated it). Python and Zig are explicitly out of this tier — python's wall cost makes it impractical at level 5+, and zig's role caps at Tier 2.
 
-### Per-Invocation Cost (Common Set, 719 of ≤719 problems in scope)
+### Per-Invocation Cost (Common Set, 720 of ≤720 problems in scope)
 
 ![Per-Invocation Cost — Tier 3](charts/per_iter_total_tier3.png)
 
-| Rank | Language | Geomean (719-problem common set) | Total (sum) | Lines of code | vs Fastest |
+| Rank | Language | Geomean (720-problem common set) | Total (sum) | Lines of code | vs Fastest |
 |------|----------|--------------------:|------------:|--------------:|-----------:|
-| 1 | **Rust** | 75.91 ms | 1813.51 s | 148,323 | 1.00× |
-| 2 | **C++** | 78.62 ms | 1898.40 s | 108,478 | 1.04× |
-| 3 | **Go** | 89.82 ms | 2260.72 s | 140,016 | 1.18× |
+| 1 | **Rust** | 75.21 ms | 1813.51 s | 148,424 | 1.00× |
+| 2 | **C++** | 77.89 ms | 1898.40 s | 108,559 | 1.04× |
+| 3 | **Go** | 88.98 ms | 2260.72 s | 140,141 | 1.18× |
 
 ### Speed vs Code Size
 
@@ -129,7 +129,7 @@ Split across 11 pages, one per 100-problem band, so this main page stays navigab
 | p0701–p0800 | Frontier | 3 | [Open](per_problem/per_problem_0701-0800.md) |
 | p0801–p0900 | Frontier | 3 | [Open](per_problem/per_problem_0801-0900.md) |
 | p0901–p1000 | Frontier | 3 | [Open](per_problem/per_problem_0901-1000.md) |
-| p1001–p1019 | Frontier | 3 | [Open](per_problem/per_problem_1001-1019.md) |
+| p1001–p1020 | Frontier | 3 | [Open](per_problem/per_problem_1001-1020.md) |
 
 ## Method
 
@@ -181,7 +181,7 @@ the honest cost of the language model under a CLI-invocation workload.
 
 ### Note on Zig timings (comptime-fold bias)
 
-> Of the 1019 problems benchmarked, **roughly 20-25% of cells** are fully
+> Of the 1020 problems benchmarked, **roughly 20-25% of cells** are fully
 > constant-foldable under Zig's `-O ReleaseFast` flag: the inputs are compile-time
 > literals and the arithmetic is pure, so the optimizer reduces `solve()` to a
 > constant return.  Known fold-candidates include p001, p002, p005, p006, p009,
@@ -264,13 +264,13 @@ table never silently mixes versions (METHODOLOGY.md §4).  Current state of the
 | **ARM64** | `Apple clang version 21.0.0 (clang-2100.3.34.2)` | 200 | 2026-10-04 |
 | **C** | `Apple clang version 21.0.0 (clang-2100.3.34.2)` | 200 | 2026-10-04 |
 | **C++** | `Apple clang version 21.0.0 (clang-2100.3.34.2)` | 1015 | 2026-10-18 ⚠️ mixed |
-|  | `Apple clang version 21.0.0 (clang-2100.4.1.1)` | 4 | 2026-11-15 ⚠️ mixed |
+|  | `Apple clang version 21.0.0 (clang-2100.4.1.1)` | 5 | 2026-11-22 ⚠️ mixed |
 | **C#** | `10.0.401` | 200 | 2026-09-26 |
-| **Go** | `go version go1.27.1 darwin/arm64` | 1019 | 2026-11-15 |
+| **Go** | `go version go1.27.1 darwin/arm64` | 1020 | 2026-11-22 |
 | **Java** | `openjdk version "25.0.4.1" 2026-08-18 LTS` | 200 | 2026-09-25 |
 | **JavaScript** | `v24.21.0` | 200 | 2026-09-25 |
 | **Python** | `Python 3.14.7` | 318 | 2026-09-25 |
-| **Rust** | `rustc 1.98.1 (48a229cea 2026-09-01)` | 1019 | 2026-11-15 |
+| **Rust** | `rustc 1.98.1 (48a229cea 2026-09-01)` | 1020 | 2026-11-22 |
 | **Zig** | `0.15.2` | 358 | 2026-10-04 |
 
 > ⚠️ **Mixed toolchains** in C++ — those columns contain cells measured under more than one compiler version.  Treat their rankings as provisional until the column is re-benched under a single toolchain.
@@ -279,7 +279,7 @@ table never silently mixes versions (METHODOLOGY.md §4).  Current state of the
 
 ```bash
 cd pe/benchmarks
-cmd/euler-bench/euler-bench per-iter --lang all --problems 1-1019 --write
+cmd/euler-bench/euler-bench per-iter --lang all --problems 1-1020 --write
 python3 report.py
 ```
 
