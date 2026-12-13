@@ -1,4 +1,4 @@
-# Per-Problem Detail — Problems 1001–1022 (Frontier, 3 langs)
+# Per-Problem Detail — Problems 1001–1023 (Frontier, 3 langs)
 
 ⬅ [Back to RESULTS](../RESULTS.md)
 
@@ -30,6 +30,7 @@ in tier-1 display order (native → managed → interpreted).
 | **p1020** | 3.1 µs~ | 24.0 µs | 88.1 µs |
 | **p1021** | 285.62 ms | 102.13 ms | 63.45 ms |
 | **p1022** | 13.2 µs | 134.8 µs | 83.0 µs |
+| **p1023** | 85.66 ms | 259.32 ms | 171.53 ms |
 
 > † — *no corroboration*: no two samples agreed within 5% even at the cell's full sample count. Diagnostic only — the reported minimum still stands; it flags a disturbed measurement environment worth re-benching (METHODOLOGY.md §3).
 
