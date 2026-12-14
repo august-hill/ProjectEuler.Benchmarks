@@ -166,7 +166,7 @@ var languages = []Lang{
 		},
 		RunArgs: func(_, probDir string) (string, []string) {
 			name := filepath.Base(probDir)
-			return filepath.Join("bin", "Release", "net10.0", name), nil
+			return filepath.Join("bin", "Release", "net11.0", name), nil
 		},
 		CompilerCmd: []string{"dotnet", "--version"},
 	},
