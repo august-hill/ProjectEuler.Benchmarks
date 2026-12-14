@@ -33,11 +33,11 @@ from tiers import (
 
 DATA = Path("/Users/augusthill/ccdev/ProjectEuler.Benchmarks/data")
 SIBLINGS = Path("/Users/augusthill/ccdev")
-LANGS = ["cpp", "c", "csharp", "go", "java", "javascript", "python", "rust", "zig", "arm64"]
+LANGS = ["cpp", "c", "csharp", "go", "java", "javascript", "python", "rust", "arm64"]
 LABELS = {"cpp":"C++","c":"C","csharp":"C#","go":"Go","java":"Java",
-          "javascript":"JS","python":"Python","rust":"Rust","zig":"Zig","arm64":"ARM64"}
+          "javascript":"JS","python":"Python","rust":"Rust","arm64":"ARM64"}
 REPO_NAMES = {"cpp":"CPlusPlus","c":"C","csharp":"CSharp","go":"Go","java":"Java",
-              "javascript":"JavaScript","python":"Python","rust":"Rust","zig":"Zig","arm64":"ARM64"}
+              "javascript":"JavaScript","python":"Python","rust":"Rust","arm64":"ARM64"}
 
 data = {l: json.load(open(DATA/f"{l}.json")) for l in LANGS if (DATA/f"{l}.json").exists()}
 

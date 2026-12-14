@@ -19,7 +19,7 @@ Outputs:
   charts/per_iter_per_problem.png  — per-problem heatmap (small-multiples)
 
 Scope:
-  Currently 100 problems × 10 languages.  When we extend (more problems
+  Currently 9 languages.  When we extend (more problems
   audited), the SCOPE_PROBLEMS list is the single place to change.
 """
 
@@ -45,11 +45,10 @@ PER_PROBLEM_DIR = REPO / "per_problem"
 _PER_PROBLEM_DIR = PER_PROBLEM_DIR.name  # for relative links from RESULTS.md
 
 # Tier model — single source of truth at data/tiers.json, consumed via the
-# shared scripts/tiers.py helper. Tier 1 = Foundation (all 10 langs, 1-200);
-# Tier 2 = Deep Coverage (cpp/go/python/rust/zig, currently 201-400 — bumped
-# from 201-300 in the 2026-05-25 overnight expansion); Tier 3 = Frontier
-# (cpp+go, currently 401+ — was 301+ before the same expansion).
-# See project_pe_tier_model_2026-05-22 auto-memory for why.
+# shared scripts/tiers.py helper. Tier 1 = Foundation (all 9 langs, 1-200);
+# Tier 2 = Frontier (cpp/go/rust, 201+). Until 2026-12-13 a middle 'Deep
+# Coverage' tier (201-300) existed for Zig; it was merged into the Frontier
+# when Zig was retired.
 sys.path.insert(0, str(REPO / "scripts"))
 from tiers import (  # noqa: E402
     load_tiers, langs_in_tier, in_scope as _in_scope,
@@ -57,21 +56,17 @@ from tiers import (  # noqa: E402
 )
 _TIERS = load_tiers()
 
-# Scope: cover tier-1 Foundation + tier-2 Deep Coverage + tier-3 Frontier
-# (capped at 600 because tier-3 hi is unbounded but we don't iterate forever).
-# Per-tier rendering filters out langs that aren't in scope for a given band
-# (e.g., ARM64 doesn't appear in 201+ bands — it's tier-1 only; python/zig
-# don't appear in 301+ bands — they're tier-1+tier-2 only). Partial-coverage
-# is supported and intentional — when a (lang, problem) cell is unmeasured
-# (AND the lang IS in scope per tier), report.py renders it as "missing" in
-# the grid and excludes it from per-lang totals.
-_T2_HI = tier_problem_range("tier_2_deep_coverage", _TIERS)[1] or 300
-_T3_LO = tier_problem_range("tier_3_frontier", _TIERS)[0] or 301
+# Scope: tier-1 Foundation + tier-2 Frontier, up to PE_MAX. Per-tier rendering
+# filters out langs that aren't in scope for a given band (e.g., ARM64 doesn't
+# appear in 201+ bands — it's tier-1 only). Partial coverage is supported and
+# intentional — when a (lang, problem) cell is unmeasured (AND the lang IS in
+# scope per tier), report.py renders it as "missing" in the grid and excludes
+# it from per-lang totals.
 # PE_MAX = highest problem PE has published. The ONE number to bump when PE
 # publishes more (1018 as of 2026-11-09). Both the stats/coverage scope and the
 # coverage grid derive from it, so they cannot drift apart by accident.
 PE_MAX = 1023
-_DISPLAY_HI = max(_T2_HI, PE_MAX)
+_DISPLAY_HI = PE_MAX
 
 # Parallel-class problems (METHODOLOGY.md §5) — rows on these problems are
 # idiomatic-parallel by policy and get a distinct marker in every table where
@@ -121,14 +116,14 @@ GRID_PROBLEMS = [f"{i:04d}" for i in range(1, _GRID_HI + 1)]
 
 # Languages — used for data loading and the total-cost bar chart.  Alphabetic
 # for stability across snapshots.
-LANGS = ["arm64", "c", "cpp", "csharp", "go", "java", "javascript", "python", "rust", "zig"]
+LANGS = ["arm64", "c", "cpp", "csharp", "go", "java", "javascript", "python", "rust"]
 
 # Heatmap row order — fixed by language tier so the chart doesn't reshuffle
 # rows between releases as ranking-by-total drifts.  Within each tier, alphabetic.
 #
 #   Native compiled (top), AOT-but-managed, JIT/managed, interpreted (bottom).
 LANG_DISPLAY_ORDER = [
-    "arm64", "c", "cpp", "rust", "zig",   # native compiled
+    "arm64", "c", "cpp", "rust",          # native compiled
     "go",                                  # AOT, GC'd
     "csharp", "java", "javascript",        # JIT / managed
     "python",                              # interpreted
@@ -151,7 +146,6 @@ DISPLAY = {
     "javascript": "JavaScript",
     "python": "Python",
     "rust": "Rust",
-    "zig": "Zig",
 }
 
 # Color per lang — stable across charts.  These match common conventions
@@ -166,7 +160,6 @@ COLOR = {
     "javascript": "#F0DB4F",   # JS yellow
     "python":     "#3776AB",   # Python blue
     "rust":       "#DEA584",   # Rust salmon
-    "zig":        "#F7A41D",   # Zig orange
 }
 
 
@@ -330,7 +323,7 @@ def aggregate() -> dict:
       missing:            count of None per_problem_ns entries
 
     Plus, attached to a special "_common" key (not a lang):
-      problems:           list of problem keys where ALL 10 langs have status='pass'
+      problems:           list of problem keys where ALL 9 langs have status='pass'
                           (the apples-to-apples comparison surface)
       per_lang_total_ns:  {lang: sum of time_ns over the common set} — the metric
                           the totals/scatter charts use to avoid misleading
@@ -339,7 +332,7 @@ def aggregate() -> dict:
     The common-set approach is a stop-gap until report.py becomes tier-aware
     (see spawn_task "Make report.py tier-aware"). For now, if any lang is
     intentionally stopped, that's what the existing tier model + a future
-    report.py refactor would handle. Today (all 10 langs converging on tier 1)
+    report.py refactor would handle. Today (all 9 langs converging on tier 1)
     the common set is the right honest metric.
     """
     out = {}
@@ -607,7 +600,7 @@ def langs_for_band(band_probs: list) -> list:
     tier, then return the tier's lang list filtered by display order.
 
     Used by the coverage grid + per-problem detail table to render
-    variable-height bands instead of always showing all 10 langs (which would
+    variable-height bands instead of always showing all 9 langs (which would
     leave tier-1-only langs with full black rows in the 201-300 band).
     """
     p1 = int(band_probs[0])
@@ -631,7 +624,7 @@ def render_coverage_grid_chart(agg: dict) -> Path:
     """Banded heatmap PNG — N_BANDS bands stacked vertically, each band a
     fixed-width 10-lang × BAND_SIZE-problem grid.
 
-    Why banded: at the previous single-row layout, 100 problems × 10 langs
+    Why banded: at the previous single-row layout, 100 problems × 9 langs
     already needed `aspect="equal"` to keep cells square, which squeezed the
     figure to ~0.8″ of cell height and overlapped the lang labels.  Extending
     to 1000 problems on a single row would make cells unreadably narrow.
@@ -646,7 +639,7 @@ def render_coverage_grid_chart(agg: dict) -> Path:
     bands = _bands(GRID_PROBLEMS, BAND_SIZE)
     n_bands = len(bands)
 
-    # Tier-aware: each band's lang list may differ (e.g., 10 langs at 1-200,
+    # Tier-aware: each band's lang list may differ (e.g., 9 langs at 1-200,
     # 4 langs at 201-300). Use the max for figure sizing so we have room for
     # the tallest band; shorter bands just have empty space below.
     bands_langs = [langs_for_band(bp) for bp in bands]
@@ -772,7 +765,7 @@ def _render_forest(out_path, active, cprobs, agg, title, scope_label):
     leader = order[0]
     clear_winner = p1[leader] >= 0.80  # one lang wins nearly every resample -> not a tie
     tie = [leader] if clear_winner else [l for l in order if p1[l] >= 0.01]
-    _COMPILED = {'c', 'cpp', 'rust', 'zig', 'arm64', 'go'}
+    _COMPILED = {'c', 'cpp', 'rust', 'arm64', 'go'}
     def _clu(l):
         if l in tie: return 'tie'
         if l in _COMPILED: return 'comp'
@@ -827,7 +820,7 @@ def _render_forest(out_path, active, cprobs, agg, title, scope_label):
 
 def render_total_chart(agg: dict) -> Path:
     """Horizontal bar: GEOMEAN cost per language over the COMMON SET (problems
-    where all 10 langs have status='pass'), sorted fastest first, log scale X.
+    where all 9 langs have status='pass'), sorted fastest first, log scale X.
 
     Geomean over the common set (cells floored at 100 µs) is the headline
     ranking metric per METHODOLOGY.md §6 — the sum is dominated by a handful
@@ -844,81 +837,12 @@ def render_total_chart(agg: dict) -> Path:
                           agg, title, "Foundation")
 
 
-def _tier2_meta(agg: dict):
-    """Pull tier-2 active langs + common-set. Returns (active, common, t2_dict)
-    or (None, None, None) if there's no tier-2 data yet."""
-    t2 = agg["_common_per_tier"].get("tier_2_deep_coverage", {})
-    common = t2.get("problems", [])
-    active = t2.get("langs", [])
-    if not active or not common:
-        return None, None, None
-    return active, common, t2
-
-
-def render_total_chart_tier2(agg: dict):
-    """Tier-2 analog of render_total_chart — common-set across ACTIVE tier-2
-    langs only (those with ≥1 cell in 201-300). Returns None if no data yet.
-
-    Today that's typically cpp+go+zig (python tier-2 has no data); when python
-    tier-2 lands, it joins active and the common-set tightens to whatever
-    python also passes.
-    """
-    active, common, t2 = _tier2_meta(agg)
-    if active is None:
-        return None
-    active = [l for l in active if t2["per_lang_geomean_ns"][l] > 0]
-    t2_lo, t2_hi = tier_problem_range("tier_2_deep_coverage", _TIERS)
-    title = (f"Per-Invocation Cost — Deep Coverage (Tier 2, problems {t2_lo}-{t2_hi}, "
-             f"{len(active)} langs, common set {len(common)}): a tie, not a strict order")
-    return _render_forest(CHARTS_DIR / "per_iter_total_tier2.png", active, common,
-                          agg, title, f"tier-2 ({t2_lo}-{t2_hi})")
-
-
-def render_speed_vs_size_chart_tier2(agg: dict):
-    """Tier-2 analog of render_speed_vs_size_chart. Returns None if no data."""
-    active, common, t2 = _tier2_meta(agg)
-    if active is None:
-        return None
-    designated = t2["designated_langs"]
-    fig, ax = plt.subplots(figsize=(8, 5))
-    for lang in active:
-        x = t2["per_lang_total_lines"][lang]
-        y_ms = t2["per_lang_total_ns"][lang] / 1_000_000
-        if x == 0 or y_ms == 0:
-            continue
-        ax.scatter(x, y_ms, s=200, c=COLOR[lang], edgecolors="black",
-                   linewidths=0.6, alpha=0.85, zorder=3)
-        ax.annotate(DISPLAY[lang], xy=(x, y_ms), xytext=(8, 4),
-                    textcoords="offset points", fontsize=10,
-                    bbox=dict(boxstyle="round,pad=0.2", fc="white",
-                              ec="none", alpha=0.85))
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    t2_lo, t2_hi = tier_problem_range("tier_2_deep_coverage", _TIERS)
-    ax.set_xlabel(f"Total source lines across tier-2 problems {t2_lo}–{t2_hi} (log scale)")
-    ax.set_ylabel("Total per-invocation cost — ms (log scale)")
-    inactive = [l for l in designated if l not in active]
-    inactive_note = f"  ·  awaiting: {', '.join(DISPLAY[l] for l in inactive)}" if inactive else ""
-    ax.set_title(
-        f"Speed vs Code Size — Deep Coverage (Tier 2, problems {t2_lo}–{t2_hi}, "
-        f"{len(active)} active{inactive_note})\n"
-        f"Common set: {len(common)} problems"
-    )
-    ax.grid(which="major", alpha=0.3)
-    ax.grid(which="minor", alpha=0.12)
-    plt.tight_layout()
-    out = CHARTS_DIR / "per_iter_speed_vs_size_tier2.png"
-    plt.savefig(out, dpi=130, bbox_inches="tight")
-    plt.close(fig)
-    return out
-
-
-def _tier3_meta(agg: dict):
-    """Pull tier-3 active langs + common-set. Returns (active, common, t3_dict)
-    or (None, None, None) if there's no tier-3 data yet. Clone of _tier2_meta
-    with key tier_3_frontier — added 2026-05-26 when rust joined cpp+go in the
+def _frontier_meta(agg: dict):
+    """Pull Frontier active langs + common-set. Returns (active, common, t3_dict)
+    or (None, None, None) if there's no Frontier data yet. Uses
+    key tier_2_frontier — added 2026-05-26 when rust joined cpp+go in the
     frontier verification trio."""
-    t3 = agg["_common_per_tier"].get("tier_3_frontier", {})
+    t3 = agg["_common_per_tier"].get("tier_2_frontier", {})
     common = t3.get("problems", [])
     active = t3.get("langs", [])
     if not active or not common:
@@ -926,27 +850,27 @@ def _tier3_meta(agg: dict):
     return active, common, t3
 
 
-def render_total_chart_tier3(agg: dict):
-    """Tier-3 analog of render_total_chart_tier2 — common-set across ACTIVE
-    tier-3 langs (cpp/go/rust). Returns None if no data yet. Rust is the
+def render_total_chart_frontier(agg: dict):
+    """Frontier analog of render_total_chart — common-set across ACTIVE
+    Frontier langs (cpp/go/rust). Returns None if no data yet. Rust is the
     common-set ceiling initially (smallest 301+ coverage); the chart populates
     as rust's frontier ports land."""
-    active, common, t3 = _tier3_meta(agg)
+    active, common, t3 = _frontier_meta(agg)
     if active is None:
         return None
     active = [l for l in active if t3["per_lang_geomean_ns"][l] > 0]
-    t3_lo, t3_hi = tier_problem_range("tier_3_frontier", _TIERS)
+    t3_lo, t3_hi = tier_problem_range("tier_2_frontier", _TIERS)
     hi_lbl = f"{t3_hi}" if t3_hi else "max"
     cmax = int(max(common))
-    title = (f"Per-Invocation Cost — Frontier (Tier 3, problems {t3_lo}-{hi_lbl}, cpp/go/rust, "
+    title = (f"Per-Invocation Cost — Frontier (Tier 2, problems {t3_lo}-{hi_lbl}, cpp/go/rust, "
              f"common set {len(common)} up to p{cmax:04d}): the frontier race")
-    return _render_forest(CHARTS_DIR / "per_iter_total_tier3.png", active, common,
-                          agg, title, f"tier-3 frontier ({t3_lo}+)")
+    return _render_forest(CHARTS_DIR / "per_iter_total_frontier.png", active, common,
+                          agg, title, f"frontier ({t3_lo}+)")
 
 
-def render_speed_vs_size_chart_tier3(agg: dict):
-    """Tier-3 analog of render_speed_vs_size_chart_tier2. Returns None if no data."""
-    active, common, t3 = _tier3_meta(agg)
+def render_speed_vs_size_chart_frontier(agg: dict):
+    """Frontier analog of render_speed_vs_size_chart. Returns None if no data."""
+    active, common, t3 = _frontier_meta(agg)
     if active is None:
         return None
     designated = t3["designated_langs"]
@@ -964,21 +888,21 @@ def render_speed_vs_size_chart_tier3(agg: dict):
                               ec="none", alpha=0.85))
     ax.set_xscale("log")
     ax.set_yscale("log")
-    t3_lo, t3_hi = tier_problem_range("tier_3_frontier", _TIERS)
+    t3_lo, t3_hi = tier_problem_range("tier_2_frontier", _TIERS)
     t3_hi_label = f"{t3_hi}" if t3_hi else "+"
-    ax.set_xlabel(f"Total source lines across tier-3 problems {t3_lo}–{t3_hi_label} (log scale)")
+    ax.set_xlabel(f"Total source lines across Frontier problems {t3_lo}{('–' + str(t3_hi)) if t3_hi else '+'} (log scale)")
     ax.set_ylabel("Total per-invocation cost — ms (log scale)")
     inactive = [l for l in designated if l not in active]
     inactive_note = f"  ·  awaiting: {', '.join(DISPLAY[l] for l in inactive)}" if inactive else ""
     ax.set_title(
-        f"Speed vs Code Size — Frontier (Tier 3, problems {t3_lo}–{t3_hi_label}, "
+        f"Speed vs Code Size — Frontier (Tier 2, problems {t3_lo}{('–' + str(t3_hi)) if t3_hi else '+'}, "
         f"{len(active)} active{inactive_note})\n"
         f"Common set: {len(common)} problems"
     )
     ax.grid(which="major", alpha=0.3)
     ax.grid(which="minor", alpha=0.12)
     plt.tight_layout()
-    out = CHARTS_DIR / "per_iter_speed_vs_size_tier3.png"
+    out = CHARTS_DIR / "per_iter_speed_vs_size_frontier.png"
     plt.savefig(out, dpi=130, bbox_inches="tight")
     plt.close(fig)
     return out
@@ -1011,16 +935,6 @@ def render_per_problem_pages(agg: dict) -> list:
         lines.append("Minimum internal time per fresh-process invocation (magnitude-adaptive")
         lines.append("samples, METHODOLOGY.md §3), one row per problem, one column per language")
         lines.append("in tier-1 display order (native → managed → interpreted).")
-        if tier_lbl == "Deep Coverage":
-            # Live-derived from tiers.json so this stays correct as the
-            # tier-2 lang list changes (e.g., Rust joined 2026-05-25,
-            # bumping the count from 4 to 5).
-            n_tier2 = len(display_langs)
-            n_tier1_only = len(LANGS) - n_tier2
-            lines.append("")
-            lines.append(f"> _Only the {n_tier2} Deep Coverage languages are shown — the other "
-                         f"{n_tier1_only} are tier-1-only_")
-            lines.append("> _(capped at problem 200 by the project's language-cap policy)._")
         lines.append("")
 
         header = "| Problem | " + " | ".join(DISPLAY[l] for l in display_langs) + " |"
@@ -1129,7 +1043,7 @@ def render_per_problem_pages(agg: dict) -> list:
 
 def render_results_md(agg: dict) -> str:
     """Generate the new RESULTS.md content."""
-    # Ranking rows use the COMMON SET (problems where all 10 langs have
+    # Ranking rows use the COMMON SET (problems where all 9 langs have
     # status='pass') so partial-coverage langs aren't artificially "faster"
     # than fully-covered langs. Per-lang's own coverage is shown separately
     # in the per-lang section.
@@ -1217,85 +1131,20 @@ def render_results_md(agg: dict) -> str:
     md.append("![Speed vs Code Size](charts/per_iter_speed_vs_size.png)")
     md.append("")
 
-    # Tier 2: Deep Coverage ranking (4 langs at 201-300). Only render when
-    # the tier-2 common-set has at least one problem — early in the tier-2
-    # campaign this section will be empty/sparse.
-    t2 = agg["_common_per_tier"].get("tier_2_deep_coverage", {})
-    t2_common = t2.get("problems", [])
-    t2_langs = t2.get("langs", [])  # active (langs with ≥1 tier-2 cell)
-    t2_designated = t2.get("designated_langs", [])
-    t2_lo, t2_hi = tier_problem_range("tier_2_deep_coverage", _TIERS)
-    md.append(f"## Deep Coverage — Tier 2 ({len(t2_designated)} languages, problems {t2_lo}-{t2_hi})")
-    md.append("")
-    md.append(f"Same per-invocation metric, restricted to the deeper subset of languages "
-              f"({', '.join(DISPLAY[l] for l in t2_designated)}) that intentionally pushed past "
-              f"problem {tier1_max}. The other {len(LANGS) - len(t2_designated)} Foundation "
-              f"languages are out of tier scope here — they're capped at {tier1_max} by the "
-              f"project's language-cap policy (see JOURNEY.md).")
-    md.append("")
-    # Note: t2_langs here is "active" tier-2 langs (those with ≥50% coverage).
-    # The full designated set is `_common_per_tier[...]["designated_langs"]`.
-    designated_t2 = t2.get("designated_langs", [])
-    inactive_t2 = [l for l in designated_t2 if l not in t2_langs]
-    tier2_size = t2_hi - t2_lo + 1
-    if t2_common:
-        md.append(f"### Per-Invocation Cost (Common Set, {len(t2_common)} of {tier2_size} problems)")
-        md.append("")
-        if inactive_t2:
-            md.append(f"_Common set computed over the **{len(t2_langs)} active** tier-2 langs_ "
-                      f"_({', '.join(DISPLAY[l] for l in t2_langs)});_ "
-                      f"_awaiting: {', '.join(DISPLAY[l] for l in inactive_t2)} "
-                      f"(below 50% coverage threshold). Common set will tighten once awaited langs "
-                      f"reach majority coverage in tier 2._")
-            md.append("")
-        # Tier-2 charts — only embed if the chart file was actually generated
-        # (render_*_tier2 returns None when t2 has no data).
-        if (CHARTS_DIR / "per_iter_total_tier2.png").exists():
-            md.append("![Per-Invocation Cost — Tier 2](charts/per_iter_total_tier2.png)")
-            md.append("")
-        t2_ranked = sorted(
-            [(lang, t2["per_lang_geomean_ns"][lang]) for lang in t2_langs
-             if t2["per_lang_geomean_ns"][lang] > 0],
-            key=lambda r: r[1],
-        )
-        t2_fastest = t2_ranked[0][1] if t2_ranked else 1
-        md.append(f"| Rank | Language | Geomean ({len(t2_common)}-problem common set) | Total (sum) | Lines of code | vs Fastest |")
-        md.append("|------|----------|--------------------:|------------:|--------------:|-----------:|")
-        for i, (lang, gm) in enumerate(t2_ranked, 1):
-            ratio = gm / t2_fastest
-            lines = t2["per_lang_total_lines"][lang]
-            total = t2["per_lang_total_ns"][lang]
-            md.append(f"| {i} | **{DISPLAY[lang]}** | {fmt_time(int(gm))} | {fmt_time(total)} | {lines:,} | {ratio:.2f}× |")
-        md.append("")
-        if (CHARTS_DIR / "per_iter_speed_vs_size_tier2.png").exists():
-            md.append("### Speed vs Code Size")
-            md.append("")
-            md.append(f"Same scatter as the Foundation chart, restricted to the "
-                      f"tier-2 active languages over problems {t2_lo}–{t2_hi}.")
-            md.append("")
-            md.append("![Speed vs Size — Tier 2](charts/per_iter_speed_vs_size_tier2.png)")
-            md.append("")
-    else:
-        md.append(f"> _Tier 2 common-set is currently empty — no active language reaches 50% "
-                  f"coverage in problems {t2_lo}-{t2_hi} yet. The ranking and charts will "
-                  f"populate as benching continues._")
-        md.append("")
-
-    # Tier 3: Frontier ranking (cpp/go/rust at 301+). Mirrors tier-2 shape.
-    t3 = agg["_common_per_tier"].get("tier_3_frontier", {})
+    # Tier 2: Frontier ranking (cpp/go/rust at 201+).
+    t3 = agg["_common_per_tier"].get("tier_2_frontier", {})
     t3_common = t3.get("problems", [])
     t3_langs = t3.get("langs", [])
     t3_designated = t3.get("designated_langs", [])
-    t3_lo, t3_hi = tier_problem_range("tier_3_frontier", _TIERS)
+    t3_lo, t3_hi = tier_problem_range("tier_2_frontier", _TIERS)
     t3_hi_label = f"{t3_hi}" if t3_hi else "+"
-    md.append(f"## Frontier — Tier 3 ({len(t3_designated)} languages, problems {t3_lo}{t3_hi_label if t3_hi else '+'})")
+    md.append(f"## Frontier — Tier 2 ({len(t3_designated)} languages, problems {t3_lo}{t3_hi_label if t3_hi else '+'})")
     md.append("")
     md.append(f"The frontier verification trio — {', '.join(DISPLAY[l] for l in t3_designated)} — "
-              f"on problems above {t2_hi}. 3-way cross-language agreement is the verification "
+              f"on every problem above {tier1_max}. 3-way cross-language agreement is the verification "
               f"protocol (strictly stronger than 2-way; see JOURNEY.md \"Tier Reframing\" episode "
-              f"for the p254 lesson that motivated it). Python and Zig are explicitly out of this "
-              f"tier — python's wall cost makes it impractical at level 5+, and zig's role caps at "
-              f"Tier 2.")
+              f"for the p254 lesson that motivated it). The other {len(LANGS) - len(t3_designated)} Foundation "
+              f"languages are capped at {tier1_max} by the project's language-cap policy.")
     md.append("")
     inactive_t3 = [l for l in t3_designated if l not in t3_langs]
     if t3_common:
@@ -1303,14 +1152,14 @@ def render_results_md(agg: dict) -> str:
         md.append(f"### Per-Invocation Cost (Common Set, {len(t3_common)} of ≤{t3_size} problems in scope)")
         md.append("")
         if inactive_t3:
-            md.append(f"_Common set computed over the **{len(t3_langs)} active** tier-3 langs_ "
+            md.append(f"_Common set computed over the **{len(t3_langs)} active** Frontier langs_ "
                       f"_({', '.join(DISPLAY[l] for l in t3_langs)});_ "
                       f"_awaiting: {', '.join(DISPLAY[l] for l in inactive_t3)} "
                       f"(below 50% coverage threshold). Common set will tighten once awaited langs "
-                      f"reach majority coverage in tier 3._")
+                      f"reach majority coverage in the Frontier._")
             md.append("")
-        if (CHARTS_DIR / "per_iter_total_tier3.png").exists():
-            md.append("![Per-Invocation Cost — Tier 3](charts/per_iter_total_tier3.png)")
+        if (CHARTS_DIR / "per_iter_total_frontier.png").exists():
+            md.append("![Per-Invocation Cost — Frontier](charts/per_iter_total_frontier.png)")
             md.append("")
         t3_ranked = sorted(
             [(lang, t3["per_lang_geomean_ns"][lang]) for lang in t3_langs
@@ -1326,18 +1175,18 @@ def render_results_md(agg: dict) -> str:
             total = t3["per_lang_total_ns"][lang]
             md.append(f"| {i} | **{DISPLAY[lang]}** | {fmt_time(int(gm))} | {fmt_time(total)} | {lines:,} | {ratio:.2f}× |")
         md.append("")
-        if (CHARTS_DIR / "per_iter_speed_vs_size_tier3.png").exists():
+        if (CHARTS_DIR / "per_iter_speed_vs_size_frontier.png").exists():
             md.append("### Speed vs Code Size")
             md.append("")
             md.append(f"Same scatter as the Foundation chart, restricted to the "
-                      f"tier-3 active languages over problems {t3_lo}–{t3_hi_label}.")
+                      f"Frontier languages over problems {t3_lo}{('–' + str(t3_hi)) if t3_hi else '+'}.")
             md.append("")
-            md.append("![Speed vs Size — Tier 3](charts/per_iter_speed_vs_size_tier3.png)")
+            md.append("![Speed vs Size — Frontier](charts/per_iter_speed_vs_size_frontier.png)")
             md.append("")
     else:
-        md.append(f"> _Tier 3 common-set is currently empty — no active language reaches 50% "
+        md.append(f"> _Frontier common-set is currently empty — no active language reaches 50% "
                   f"coverage in problems {t3_lo}+ yet. The ranking and charts will populate as "
-                  f"the rust port wave (cpp→rust 301-400 catchup) lands._")
+                  f"benching continues._")
         md.append("")
 
     md.append("## Coverage Heatmap")
@@ -1366,8 +1215,8 @@ def render_results_md(agg: dict) -> str:
     md.append(f"doesn't reshuffle between snapshots as ranking-by-total drifts.  Problems are")
     md.append(f"chunked into bands of {BAND_SIZE} (currently {n_bands} band"
               f"{'' if n_bands == 1 else 's'}), which keeps cells legibly sized as we extend")
-    md.append(f"toward the 1000-problem target.  Native compiled rows (ARM64 / C / C++ / Rust /")
-    md.append(f"Zig) sit near the top in mostly bright-green territory; managed-runtime rows")
+    md.append(f"toward the 1000-problem target.  Native compiled rows (ARM64 / C / C++ / Rust)")
+    md.append(f"sit near the top in mostly bright-green territory; managed-runtime rows")
     md.append(f"(C# / Java / JavaScript) carry darker greens and scattered amber from JIT")
     md.append(f"startup; Python at the bottom shows the heaviest amber load.  Vertical amber")
     md.append(f"bars that cut across multiple languages (currently visible near p061 and p071)")
@@ -1385,10 +1234,10 @@ def render_results_md(agg: dict) -> str:
     md.append("")
     md.append("Median wall time per fresh-process invocation, for each (language, problem).")
     _n_t1 = len(langs_in_tier("tier_1_foundation", _TIERS))
-    _n_t2 = len(langs_in_tier("tier_2_deep_coverage", _TIERS))
+    _n_t2 = len(langs_in_tier("tier_2_frontier", _TIERS))
     md.append(f"Split across {len(_bands(SCOPE_PROBLEMS, BAND_SIZE))} pages, one per "
               f"{BAND_SIZE}-problem band, so this main page stays navigable.  Each band's "
-              f"table is tier-filtered ({_n_t1} langs in Foundation bands, {_n_t2} in Deep Coverage).")
+              f"table is tier-filtered ({_n_t1} langs in Foundation bands, {_n_t2} in Frontier bands).")
     md.append("")
     md.append("| Band | Tier | Languages | Page |")
     md.append("|------|------|-----------|------|")
@@ -1446,7 +1295,6 @@ def render_results_md(agg: dict) -> str:
     md.append("| ARM64 | `as ... && cc -O2 -o main_bench main.c solve.o -lm` | `-O2` on the C harness; the `.s` file is hand-tuned |")
     md.append("| Rust | `cargo build --profile release-lto` | fat LTO + `codegen-units=1` (per repo's `[profile.release-lto]`) |")
     md.append("| Go | `go build -o main_bench main.go` | default (Go optimizes by default; no `-N` debug flag) |")
-    md.append("| Zig | `zig build-exe -O ReleaseFast ...` | `ReleaseFast` |")
     md.append("| C# | `dotnet build -c Release` | `Release` |")
     md.append("| Java | `javac Main.java` | none at compile; JVM JIT optimizes at runtime |")
     md.append("| JavaScript | (no build) | V8 JIT optimizes at runtime |")
@@ -1455,24 +1303,6 @@ def render_results_md(agg: dict) -> str:
     md.append("Note: Java/JS/C# show a runtime startup penalty in the per-invocation cost")
     md.append("because their JIT/runtime warm-up happens *every* fresh process.  This is")
     md.append("the honest cost of the language model under a CLI-invocation workload.")
-    md.append("")
-    md.append("### Note on Zig timings (comptime-fold bias)")
-    md.append("")
-    md.append(f"> Of the {len(SCOPE_PROBLEMS)} problems benchmarked, **roughly 20-25% of cells** are fully")
-    md.append("> constant-foldable under Zig's `-O ReleaseFast` flag: the inputs are compile-time")
-    md.append("> literals and the arithmetic is pure, so the optimizer reduces `solve()` to a")
-    md.append("> constant return.  Known fold-candidates include p001, p002, p005, p006, p009,")
-    md.append("> p013, p017, p018, p019, p024, p028, p031, p033, p040, p045, p063, p069, p094,")
-    md.append("> p097, p100.  Those cells in the Zig column measure \"the cost of returning an")
-    md.append("> immediate,\" not algorithm execution.  The remaining ~75% do nontrivial runtime")
-    md.append("> work and are honest timings.")
-    md.append(">")
-    md.append("> This is a systematic methodological bias that pulls Zig's aggregate ranking")
-    md.append("> downward relative to languages whose optimizers don't fold as aggressively at")
-    md.append("> these problem sizes.  Other compiled langs (C, C++ at `-O2`, Rust at `-O3`, Go,")
-    md.append("> ARM64) also fold trivial closed-form cases; Zig is just particularly aggressive")
-    md.append("> about it.  We flag it here for transparency rather than as a knock on Zig — the")
-    md.append("> timings are real measurements of what `-O ReleaseFast` produces.")
     md.append("")
     md.append("### Language idioms: stdlib vs ecosystem packages")
     md.append("")
@@ -1491,7 +1321,6 @@ def render_results_md(agg: dict) -> str:
     md.append("| **Rust** | `primal` (Huon Wilson) | The dominant prime crate on crates.io; what a Rust dev doing prime work reaches for. |")
     md.append("| **Python** | `numpy` | The standard numerical-Python library; `primes[i*i::i] = False` slice assignment IS the Pythonic sieve. |")
     md.append("| **Go** | stdlib only | Go culture is stdlib-first; no single prime package dominates the ecosystem. |")
-    md.append("| **Zig** | stdlib only | Zig's package ecosystem is young; stdlib-only is current idiom. |")
     md.append("| **Java** | stdlib only | Apache Commons Math has primes, but Java culture is split between stdlib-only and Commons; we keep it stdlib for now. |")
     md.append("| **C#** | stdlib only | `Open.Numeric.Primes` exists but isn't dominant; most C# devs roll their own sieve at this scale. |")
     md.append("| **JavaScript** | stdlib (Node) only | `Uint8Array` typed-array sieve IS the perf-aware JS idiom; no npm package is dominant. |")
@@ -1499,7 +1328,7 @@ def render_results_md(agg: dict) -> str:
     md.append("")
     md.append("**Implication for the chart**: C++'s ~340 µs total reflects both \"C++ language")
     md.append("speed\" and \"primesieve is a well-optimized library.\"  If we measured")
-    md.append("hand-rolled C++ against hand-rolled Rust/Go/Zig, the gap would shrink.  We")
+    md.append("hand-rolled C++ against hand-rolled Rust/Go, the gap would shrink.  We")
     md.append("report C++ at its ecosystem-aware best, because *that's how C++ devs actually")
     md.append("write C++*.  Same principle applies symmetrically to every other lang.")
     md.append("")
@@ -1663,18 +1492,11 @@ def main() -> int:
     print(f"=== Chart written: {chart2}")
     chart3 = render_coverage_grid_chart(agg)
     print(f"=== Chart written: {chart3}")
-    # Tier-2 charts — only rendered when at least one tier-2 lang has data.
-    t2_total = render_total_chart_tier2(agg)
-    if t2_total:
-        print(f"=== Chart written: {t2_total}")
-    t2_svs = render_speed_vs_size_chart_tier2(agg)
-    if t2_svs:
-        print(f"=== Chart written: {t2_svs}")
-    # Tier-3 charts — same rendering shape; cpp/go/rust frontier trio.
-    t3_total = render_total_chart_tier3(agg)
+    # Frontier charts — cpp/go/rust trio.
+    t3_total = render_total_chart_frontier(agg)
     if t3_total:
         print(f"=== Chart written: {t3_total}")
-    t3_svs = render_speed_vs_size_chart_tier3(agg)
+    t3_svs = render_speed_vs_size_chart_frontier(agg)
     if t3_svs:
         print(f"=== Chart written: {t3_svs}")
 

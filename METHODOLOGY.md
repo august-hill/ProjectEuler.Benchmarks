@@ -287,7 +287,7 @@ What this preserves:
   sizes (ten lines of goroutines versus a page of thread plumbing), and in
   how close each runtime gets to ideal scaling on the same cores — rather
   than dishonestly, as an unlabeled wall-time advantage.
-- **The foundation surface** — tier 1 (all ten languages, problems 1–200)
+- **The foundation surface** — tier 1 (all nine languages, problems 1–200)
   stays entirely serial-class: several tier-1 languages (assembly, C without
   threads-by-convention) have no "natural" parallel idiom, and the 10-way
   comparison is the suite's most-cited artifact.

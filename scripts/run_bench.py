@@ -39,7 +39,6 @@ from pathlib import Path
 # managed/heavy last. Matches the pre-existing convention in pe/CLAUDE.md.
 DEFAULT_LANGS = [
     "arm64", "c", "go",            # fast native: ~5-10 min each at full scale
-    "zig",                          # variable (comptime spikes some problems)
     "cpp", "javascript", "python",  # ~5-10 min
     "csharp", "java",               # managed startup × N iters: ~15-20 min
     "rust",                         # LTO compile dominates: ~20-25 min
@@ -99,7 +98,7 @@ Examples:
     python3 scripts/run_bench.py --problems 7,10,174 --iters 10
 
     # Subset of langs at full scale (e.g. compiled-only sanity)
-    python3 scripts/run_bench.py --problems 1-200 --iters 10 --langs c,cpp,rust,go,zig
+    python3 scripts/run_bench.py --problems 1-200 --iters 10 --langs c,cpp,rust,go
 """,
     )
     p.add_argument("--problems", required=True,

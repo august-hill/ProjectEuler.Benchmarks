@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-ORDER = ["arm64", "c", "go", "zig", "cpp", "javascript", "python", "csharp", "java", "rust"]
+ORDER = ["arm64", "c", "go", "cpp", "javascript", "python", "csharp", "java", "rust"]
 HERE = Path(__file__).resolve().parent
 
 
