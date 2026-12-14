@@ -1,35 +1,34 @@
 # Project Euler — Cross-Language Benchmarks
 
 **What does it cost to solve a Project Euler problem, from a fresh process, in
-ten different languages?**
+nine different languages?**
 
 This repo is the public face of a long-running experiment: every Project Euler
 problem from 1 to 1023, solved by [Claude](https://claude.ai) and benchmarked on
-one fixed Apple Silicon machine across **C, C++, Rust, Go, Zig, Java, C#,
-JavaScript, Python and ARM64 assembly**. The solutions live in ten private
+one fixed Apple Silicon machine across **C, C++, Rust, Go, Java, C#,
+JavaScript, Python and ARM64 assembly**. The solutions live in nine private
 repos; this repo carries the method, the measurements (rendered, never raw) and
 the story of how it was built.
 
 ![Per-Invocation Cost — Foundation](charts/per_iter_total.png)
 
-## Where things stand (2026-11-09)
+## Where things stand (2026-12-13)
 
 | Tier | Problems | Languages | Coverage |
 |------|----------|-----------|----------|
-| **Foundation** | 1–200 | all 10 | 200/200 in every language |
-| **Deep Coverage** | 201–300 | C++, Go, Rust, Zig | 100/100 in each |
-| **Frontier** | 301–1023 | C++, Go, Rust | 723/723 — every problem PE has published |
+| **Foundation** | 1–200 | all 9 | 200/200 in every language |
+| **Frontier** | 201–1023 | C++, Go, Rust | 823/823 — every problem PE has published |
 
 - **Every frontier problem is solved three times, independently.** Separate
   C++, Go and Rust solvers work from the problem statement alone, never seeing
   each other's code or answers; the three answers are compared only afterwards.
   Agreement is the verification — nothing is submitted to Project Euler.
-- **All ~4,700 cells were re-measured on 2026-09-25/26** after a coordinated
+- **All cells were re-measured on 2026-09-25/26** after a coordinated
   toolchain upgrade, so every language column is on a single, recorded
   compiler/runtime version (see the Toolchains table in
   [RESULTS.md](RESULTS.md)).
 - **Headline ranking** (Foundation tier, geometric mean over the 200 shared
-  problems): Zig, ARM64, C, C++, Rust and Go cluster within ~30% of each other;
+  problems): ARM64, C, C++, Rust and Go cluster within ~25% of each other;
   JavaScript, Java and C# follow at roughly 2.5–3.5× the leader; Python trails
   at ~10×. Full tables and per-tier rankings are in [RESULTS.md](RESULTS.md).
 - **Above the Foundation tier, Rust and C++ are co-leads.** Over the ~810
@@ -92,7 +91,12 @@ only rendered tables, narrative and charts. Answers live solely in the
 gitignored SQLite store `data/bench-private.db`, and a pre-commit hook
 ([`scripts/sanitization_gate.py`](scripts/sanitization_gate.py)) rejects any
 staged data file outside a small config allowlist. Narrative about problems
-above 100 stays at the level of process — never answers, techniques or hints.
+above 100 stays at the level of process — never answers, techniques or hints.- **Zig was the tenth language until December 2026.** With its compile-time
+  solves removed it measured within 1% of C, and as the only pre-1.0 toolchain
+  it needed a source migration every release. It was retired rather than
+  migrated; see the JOURNEY episode
+  ["The tenth language"](JOURNEY.md#episode-the-tenth-language-2026-12-13).
+
 
 ## Repo layout
 

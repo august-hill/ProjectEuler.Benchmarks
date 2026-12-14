@@ -50,11 +50,11 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// languages is the canonical 10-language list. Order matters only for
+// languages is the canonical 9-language list. Order matters only for
 // log messages; pe-companion's LocalJSONLoader reads any subset that exists.
 var languages = []string{
 	"arm64", "c", "cpp", "csharp", "go",
-	"java", "javascript", "python", "rust", "zig",
+	"java", "javascript", "python", "rust",
 }
 
 // problemEntry is the per-problem JSON shape. Pointer fields use omitempty so

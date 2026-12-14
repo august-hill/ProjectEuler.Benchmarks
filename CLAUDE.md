@@ -2,7 +2,7 @@
 
 ## This repo is PUBLIC
 
-This is the only public repo in the 10-language Project Euler suite. The other 10 language repos (`ProjectEuler.{C,CPlusPlus,CSharp,Go,Java,JavaScript,Python,Rust,Zig,ARM64}`) are intentionally private. This repo serves as the public-facing benchmark report — methodology, aggregate timings, and project narrative — without revealing how any problem >100 was solved.
+This is the only public repo in the 9-language Project Euler suite. The 9 language repos (`ProjectEuler.{C,CPlusPlus,CSharp,Go,Java,JavaScript,Python,Rust,ARM64}`) are intentionally private. (`ProjectEuler.Zig` was the tenth until it was retired on 2026-12-13; it stays private and frozen, and is no longer benchmarked or reported.) This repo serves as the public-facing benchmark report — methodology, aggregate timings, and project narrative — without revealing how any problem >100 was solved.
 
 ## Sanitization rules (CRITICAL — public repo)
 
@@ -43,7 +43,7 @@ Before committing changes to this repo, scan for:
 Before any `git push origin main` that updates **RESULTS.md** or **charts/*.png**, spot-check the headline ranking against established priors. Publishing a misleading ranking to a public repo and then walking it back costs more than a 30-second sanity check.
 
 **Expected priors for hot-loop computational benchmarks:**
-- Compiled native langs (C, C++, Rust, Zig, ARM64) should cluster in the **top half** of the speed ranking.
+- Compiled native langs (C, C++, Rust, ARM64) should cluster in the **top half** of the speed ranking.
 - Managed langs (C#, Java) typically 2-5× slower than the fastest native; **never #1**.
 - JavaScript: similar to managed langs, sometimes faster on numeric work due to V8 typed-array optimizations.
 - Python: 10-50× slower than native for computation-heavy workloads; should be last or near-last on speed.
@@ -61,4 +61,4 @@ Before any `git push origin main` that updates **RESULTS.md** or **charts/*.png*
 
 ## Verification protocol (cross-cutting reminder)
 
-This repo doesn't run verification itself, but the suite's policy is: **no submission to projecteuler.net**; verify by independent **C++, Go, and Rust implementations** agreeing (the Tier 3 trio in `data/tiers.json`). The canonical PE Project Rules block lives in `pe/cpp/CLAUDE.md`; the other language CLAUDE.md files point to it — apply it when working on any sibling repo.
+This repo doesn't run verification itself, but the suite's policy is: **no submission to projecteuler.net**; verify by independent **C++, Go, and Rust implementations** agreeing (the Frontier trio in `data/tiers.json`). The canonical PE Project Rules block lives in `pe/cpp/CLAUDE.md`; the other language CLAUDE.md files point to it — apply it when working on any sibling repo.

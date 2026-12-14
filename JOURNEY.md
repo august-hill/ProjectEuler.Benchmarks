@@ -26,6 +26,7 @@ What began as a curiosity about AI-generated code quality evolved into something
 ### The Departed
 - **APL** -- Added early as an exotic choice. Dropped because GNU APL (the available interpreter) couldn't run solutions written for Dyalog APL, and the language has too small a community to justify the maintenance burden.
 - **Haskell** -- The sole functional language representative. Dropped because GHC compilation was painfully slow (each of 100 problems compiled individually), external packages were needed for basic timing, and many "Haskell" solutions were imperative-style code wearing a functional hat. The functional paradigm adds theoretical interest but not practical benchmark value.
+- **Zig** -- The tenth language from April 2026 until December 2026, solved for problems 1–300 and a scattering beyond. Retired because, once its compile-time solves were ruled out, it measured the same as C, and because a pre-1.0 language needs its source migrated at every release. Its one lasting contribution is the input-opacity rule. See [the episode](#episode-the-tenth-language-2026-12-13).
 
 ## The Benchmark Harness
 
@@ -2004,3 +2005,44 @@ telling languages apart would need problems Claude fails often.
 
 A benchmark of the programs and a benchmark of the programmer are different experiments. The
 second needs problems the model cannot have seen, and a difficulty at which it sometimes fails.
+
+## Episode: The tenth language (2026-12-13)
+
+Zig joined the suite as an experiment: a tenth language, a young one, tried mostly to see
+whether it would make a difference. For a while it looked as if it did. Zig sat at the top of
+the Foundation ranking, ahead of hand-written assembly.
+
+The lead was not what it seemed. An earlier episode,
+[The compiler that already knew the question](#episode-the-compiler-that-already-knew-the-question-2026-09-2627),
+tells how dozens of Zig cells computed their whole answer in a compile-time block, so the
+benchmark timed the return of a constant. The input-opacity rule (METHODOLOGY.md §2a) ended
+that, and thirty-eight Zig cells were rewired to do their work at run time.
+
+What was left was an honest column, and an uninformative one. Over the problems where both
+take at least ten microseconds, Zig's geometric mean was 0.99× C's. It had fifteen cells under
+a hundred nanoseconds; C had sixteen. Zig, C, C++ and Rust all compile through LLVM, and a
+fourth LLVM front end landing within one percent of the first is a result that one sentence
+can carry.
+
+The column was also the only one that charged rent. The quarterly toolchain round in December
+upgraded every other compiler and runtime with no source edits beyond a one-line retarget for
+C#. Zig was two releases behind, and catching up meant rewriting the shared bench harness and
+editing about seventy of its 420 solutions: the standard library's I/O had been redesigned, and
+a piece of array syntax the cells leaned on had been removed. Zig is pre-1.0 and says plainly
+that it will break source; the same bill would arrive with the next release, and the one after.
+
+So Zig was retired rather than migrated. Its solutions stay in their private repository,
+frozen at Zig 0.15.2, preserved and runnable. They are no longer benchmarked or reported. The
+middle tier went with it: "Deep Coverage" (problems 201–300) had existed only because Zig was
+extended that far, and without Zig its languages were the Frontier trio. The suite now has two
+tiers: Foundation, nine languages on problems 1–200, and Frontier, C++, Go and Rust on
+everything above.
+
+### Methodology lesson
+
+A language can earn its place in a benchmark without earning a permanent column. Zig's
+contribution was a rule, not a ranking: its `comptime` made it impossible to ignore that a
+compiler may solve the problem before the program runs, and the rule that followed now guards
+every compiled language here. Keeping the finding and dropping the column is not a retreat.
+The alternative was paying a recurring migration cost to keep confirming that Zig is as fast
+as C.

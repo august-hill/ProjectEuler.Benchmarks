@@ -85,7 +85,7 @@ var (
 // We accept various shapes (whitespace, semicolons, type qualifiers).
 // Conservative — false negatives are fine; false positives are NOT (would be loud).
 var (
-	// `long long solve() { return 12345; }` and similar (cpp/c/zig/rust/go/java/csharp/js)
+	// `long long solve() { return 12345; }` and similar (cpp/c/rust/go/java/csharp/js)
 	stubBraceRe = regexp.MustCompile(`(?s)solve\s*\(\s*\)\s*[^{]*\{\s*return\s+([0-9-][^;\n]*)\s*;?\s*\}`)
 	// Python `def solve(): return 12345` or block-form with just return
 	stubPyRe = regexp.MustCompile(`(?m)def\s+solve\s*\(\s*\)\s*:\s*\n\s+return\s+([0-9-]\S*)\s*$`)
@@ -156,12 +156,6 @@ var langs = []LangConfig{
 		Name: "csharp", RepoDir: peDir + "/csharp",
 		SourcePath:   func(n int) string { return peDir + "/csharp/problem_" + zeroPad(n) + "/Program.cs" },
 		ProblemGlob:  peDir + "/csharp/problem_*",
-		ParseProblem: numFromDir, AnswerRe: answerSlashRe, StubRe: stubBraceRe,
-	},
-	{
-		Name: "zig", RepoDir: peDir + "/zig",
-		SourcePath:   func(n int) string { return peDir + "/zig/problem_" + zeroPad(n) + "/main.zig" },
-		ProblemGlob:  peDir + "/zig/problem_*",
 		ParseProblem: numFromDir, AnswerRe: answerSlashRe, StubRe: stubBraceRe,
 	},
 	{

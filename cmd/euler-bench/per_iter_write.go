@@ -34,7 +34,7 @@ import (
 // runtime/interpreter startup. Generous — measured honest baselines are
 // 7-110ms for compiled/managed languages and ~400ms for python (numpy import).
 var startupAllowanceNs = map[string]int64{
-	"c": 250e6, "cpp": 250e6, "rust": 250e6, "zig": 250e6, "arm64": 250e6,
+	"c": 250e6, "cpp": 250e6, "rust": 250e6, "arm64": 250e6,
 	"go": 750e6, "java": 750e6, "javascript": 750e6, "csharp": 750e6,
 	"python": 2000e6,
 }
@@ -126,7 +126,7 @@ func canonicalAnswerSourcePath(lang *Lang, baseDir, problem string) string {
 	case "rust":
 		return filepath.Join(probDir, "src", "main.rs")
 	default:
-		// cpp/c/go/zig/javascript: main.<srcext> at problem dir
+		// cpp/c/go/javascript: main.<srcext> at problem dir
 		return filepath.Join(probDir, lang.SrcFile)
 	}
 }

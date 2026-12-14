@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 # Display order matters for report sections — Foundation first, Frontier last.
-TIER_ORDER = ["tier_1_foundation", "tier_2_deep_coverage", "tier_3_frontier"]
+TIER_ORDER = ["tier_1_foundation", "tier_2_frontier"]
 
 _DEFAULT_PATH = Path(__file__).resolve().parent.parent / "data" / "tiers.json"
 
@@ -84,7 +84,7 @@ def tier_problem_range(tier_key: str, tiers: dict) -> tuple[int, int | None]:
 
 
 def tier_range_label(tier_key: str, tiers: dict) -> str:
-    """Human-facing range string like '1-200' or '301+'."""
+    """Human-facing range string like '1-200' or '201+'."""
     lo, hi = tier_problem_range(tier_key, tiers)
     return f"{lo}-{hi}" if hi is not None else f"{lo}+"
 
