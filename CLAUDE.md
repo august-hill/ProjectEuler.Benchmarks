@@ -20,13 +20,11 @@ PE's publishing rule (projecteuler.net/about#publish) restricts public solution 
 - **No `data/*.json` bench files. No `*.db` files.** The public repo carries ONLY rendered narrative (RESULTS.md, JOURNEY.md, README.md) and charts/*.png|svg. All raw bench data lives in the **gitignored** `data/bench-private.db` (SQLite, with answer column).
 - The `sanitization_gate.py` pre-commit hook enforces this at the file-system boundary: any staged file under `data/` not on the small config-allowlist (`tiers.json`, `parked.json`, `difficulty.json`, `levels.json`) gets rejected. Leak prevention is now structural, not field-stripping.
 - The `readme_coverage_gate.py` pre-commit hook (runs after the sanitization gate) fails the commit when README.md's tier-table `N/M` counts, ranges, or "1 to <K>" intro disagree with `data/bench-private.db`. After benching a new problem, update those README lines in the same commit. Skips silently if the DB is absent. Hooks live in untracked `.git/hooks/pre-commit` — re-create it on a fresh clone.
-- Policy history: 2026-05-09 sanitization-regression leaked ~891 answer values via a per-field stripping bug. 2026-05-23 tightened "strip for >100" to "strip for all." 2026-05-25 moved SSOT to SQLite — no public raw data → no field-stripping bug class possible.
-
 ### NEVER allowed in this repo (for problems >100)
 - **Answer values in any form** — no answers in MDs, RESULTS, READMEs, scripts. (For ≤100 narrative use is OK per the rule above.)
-- **Algorithm or technique names** — don't say "Pollard rho for p347", "Tonelli-Shanks for p516", "linearity of expectation for p491", etc.
+- **Algorithm or technique names** — never pair a problem number above 100 with the method used to solve it ("<technique> for pNNN", "pNNN is really a <classical problem>", "pNNN needs <data structure>").
 - **Solution code** — no `.cpp` / `.py` / `.go` source files
-- **Hints that narrow approach** — e.g. "this benefits from int128" already leaks that the answer fits in 128 bits
+- **Hints that narrow approach** — anything about the answer's size, sign, form or precision, the integer or float width a solve needs, the shape of the search space, or why one attempt was slow and another fast. Naming the kind of bug a solve had (overflow, truncation, precision) is a hint too.
 
 ## METHODOLOGY.md is normative
 
@@ -38,6 +36,7 @@ Before committing changes to this repo, scan for:
 - `grep -rE '"answer"' data/` — should return nothing for problems >100
 - New MDs/scripts that pair a specific problem number >100 with technique vocabulary
 - `data/*.json.bak` or similar backup files (these should be gitignored)
+- Before any push, scan every tracked text file (code comments and usage strings included, not only `data/`) against all >100 answers in the private DB — the data-file gate does not cover prose or comments
 
 ## Pre-publish ranking sanity check (added 2026-05-22)
 
@@ -58,14 +57,6 @@ Before any `git push origin main` that updates **RESULTS.md** or **charts/*.png*
 **The check:** after running `python3 report.py` (the regen entrypoint; see README), inspect the "Per-lang coverage in scope" block it prints to stdout — also reproduced as the rank table at the top of RESULTS.md. If a managed lang is in the top 3, OR a compiled lang is ranked below #6, **investigate before pushing.** Add a caveat to RESULTS.md if the issue can't be resolved in-session; do not push the ranking as authoritative.
 
 **Reference incident:** 2026-05-22 session 477aafc3 pushed a chart with C# at #1 over ARM64/Zig/C++. User caught it on review; investigation surfaced two structural bugs. Caveated chart now in place; multi-session cache-strip campaign queued.
-
-## History notes
-
-**2026-04-18 cleanup (commit `2a24766`)**: stripped answers and technique mentions for problems >100 from the live tree. Pre-`2a24766` git history was NOT rewritten at the time — superseded by the 2026-09-26 full rewrite below.
-
-**2026-09-26 full history rewrite**: a scan of EVERY blob in history against every >100 answer in the private DB found 169 distinct leaked answers — almost all in the retired per-language `data/<lang>.json` + `data/answers.json` files (pre-2026-05-25), plus 4 values in code comments / a usage string / JOURNEY / an old README that the data-only gate never covered. `git filter-repo` removed those 12 data files from all history and replaced the 4 strings; the re-scan found 0. All commit hashes changed (other clones must re-clone); stale Dependabot branches were deleted so no old commit stays reachable. Pre-rewrite history is preserved OFFLINE only, in a bundle outside this repo. Going forward, scan every tracked text file (comments and usage strings included) against all >100 answers before any push.
-
-**2026-05-09 sanitization-regression rewrite**: a refresh commit (former `dcf10e5`) mistakenly republished `data/*.json` with `"answer"` fields for problems >100 — ~891 leaked values were live for ~30 minutes before detection. History was rewritten via reset + clean recommit + force-push: the bad SHA was replaced by a sanitized equivalent. The leak likely persists in: GitHub's object database (~90 days until garbage collection), GitHub Search index until next reindex, and the GitHub Archive Project's daily snapshot. Going forward, the pre-commit ritual in `feedback_pe_data_sanitization.md` (in author's auto-memory) is mandatory before any `data/*.json` change.
 
 ## Verification protocol (cross-cutting reminder)
 

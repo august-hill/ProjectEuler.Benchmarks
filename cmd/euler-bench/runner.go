@@ -195,9 +195,8 @@ func sourceFiles(lang *Lang, repoDir, problem string) []string {
 // benchTimeoutSecs returns the per-invocation gtimeout (seconds, as a string),
 // scaled by problem-number series. The low tiers (1-300) are the apples-to-apples
 // comparison surface and stay strict at 120s; the frontier series get progressively
-// more headroom, because legitimately heavier algorithms — and extended-precision
-// solves like p737's double-double (which needs //go:noinline in Go, ~178s) — live
-// up there. Tiered by century-series per the tier model (see data/tiers.json).
+// more headroom, because legitimately heavier algorithms (one cell has run
+// ~178s) live up there. Tiered by century-series per the tier model (see data/tiers.json).
 func benchTimeoutSecs(problem string) string {
 	n, err := strconv.Atoi(problem)
 	if err != nil {

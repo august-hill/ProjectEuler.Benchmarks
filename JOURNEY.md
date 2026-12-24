@@ -431,8 +431,8 @@ The biggest performance spreads between fastest and slowest language:
 
 | Problem | Spread | Root Cause |
 |---------|--------|------------|
-| 153 (Divisor Sums) | 312,000,000x | Algorithm divergence: Java precomputes, JS brute-forces |
-| 122 (Efficient Exponentiation) | 57,000,000x | Lookup table vs computation |
+| 153 | 312,000,000x | Different algorithms in different languages |
+| 122 | 57,000,000x | Different algorithms in different languages |
 | 024 (Lexicographic Permutations) | 12,800,000x | O(1) factorial formula vs O(n!) enumeration |
 
 These massive spreads aren't language speed differences — they're **algorithm differences**. Claude chose different algorithms for the same problem in different languages, likely influenced by each language's training data. The most important optimization isn't the language; it's the algorithm.
@@ -451,8 +451,8 @@ These massive spreads aren't language speed differences — they're **algorithm 
 
 Seven problems (152, 167, 170, 177, 180, 185, 196) are parked as of 2026-03-23. These timeout across multiple languages — not due to language overhead but because the underlying algorithms are too slow. They need fundamental redesign:
 
-- **152, 167, 185**: Timeout even in C (>60s per solve). Brute-force search trees.
-- **170, 177, 196**: Pass in C/C++ but timeout in most other languages. Borderline algorithms that only survive in the fastest compiled languages.
+- **152, 167, 185**: Timeout even in C (>60s per solve).
+- **170, 177, 196**: Pass in C/C++ but timeout in most other languages. Borderline solutions that only fit the budget in the fastest compiled languages.
 - **180**: Go build error (not algorithmic).
 
 These will return as an algorithm optimization project.
@@ -580,7 +580,7 @@ Three worked examples to verify the strip's actual impact on `time_ns`:
 
 | Language | Problem | Warm before | Warm after | Change |
 |---|---|---|---|---|
-| C++ | 161 (Triominoes) | 41 ns | 29,177,167 ns (29 ms) | **712,000×** |
+| C++ | 161 | 41 ns | 29,177,167 ns (29 ms) | **712,000×** |
 | Python | 161 | 83 ns | 2,082,187,792 ns (2.08 s) | **25,000,000×** |
 | Zig | 161 | 0 ns | 26,658,167 ns (27 ms) | (literally ∞×) |
 
@@ -594,8 +594,8 @@ Sequential per-language re-bench and commit. Smallest-batch-first to surface
 harness issues early. Eight languages landed cleanly. Then the pattern broke
 down.
 
-**Discovery 1 — `p170` fails bench across 6 languages.** Pandigital
-concatenation search takes 34–62 seconds *cold* in every compiled language.
+**Discovery 1 — `p170` fails bench across 6 languages.** The solve takes
+34–62 seconds *cold* in every compiled language.
 With the cache, that cost happened once and warm iters returned in nanoseconds.
 Without the cache, the bench harness can't fit a single warm iteration within
 its 120-second per-problem timeout. p170 newly fails in Rust, C#, Go, Java,
@@ -605,23 +605,20 @@ algorithm was always borderline.
 
 **Discovery 2 — ARM64 `p087` and `p136` return 0 after strip.** The bench
 script's Gate 1 caught it: answers were wrong. Investigation showed the
-algorithms used static BSS arrays as "have I marked / counted this n" trackers
-*and* as the per-call accumulators. The cache hid the bug because only the
-first call ran the algorithm; subsequent calls returned the cached correct
-answer. Without the cache, the second call saw arrays still full of 1s from the
-first, the "already seen" check short-circuited every increment, and the count
-stayed at 0. Same root cause in `p179` (divcount sieve uses `++`, accumulates
-without re-zero). Three real algorithm bugs the cache had been silently
-masking. Fixed by adding `bl _memset` of the affected BSS arrays at the top of
+solves kept their working state in static BSS arrays that were never reset
+between calls. The cache hid the bug because only the first call ran the
+algorithm; subsequent calls returned the cached correct answer. Without the
+cache, the second call started from the first call's leftover state and
+returned 0. Same root cause in `p179`. Three real state-reset bugs the cache
+had been silently masking. Fixed by adding `bl _memset` of the affected BSS arrays at the top of
 `_solve`.
 
 **Discovery 3 — Python's `p122` algorithm is fundamentally intractable
 per-call.** A standalone test of each stripped Python problem with a 15-second
 timeout revealed that **15 of 23** never produced a single line of output
 within 15 seconds. The "cache" we'd stripped wasn't just hiding the warm
-benchmark number — it was the only thing making problems like `p122`
-(addition-chains brute DFS), `p155` (capacitor combinations), `p365`
-(Lucas-CRT multinomial coefficients) viable in Python at all. With the cache,
+benchmark number — it was the only thing making problems like `p122`,
+`p155` and `p365` viable in Python at all. With the cache,
 each problem ran *once* per process and the answer was returned forever.
 Without it, every warm call ran the full algorithm — and in Python that's
 seconds-to-minutes per call. The compile-vs-interpret tax in its most extreme
@@ -1023,7 +1020,7 @@ the bench data layer was the next natural piece to clean up. The per-lang
 JSON files (`data/<lang>.json` public sanitized + `data/private/<lang>.json`
 full gitignored) had drifted to the point where the sanitization invariant
 was a runtime discipline rather than a structural property — a class of bug
-that bit hard on 2026-05-09 (the ~891-value answer leak).
+that field-level stripping can never fully rule out.
 
 The migration: single SQLite SSOT at `data/bench-private.db` (gitignored).
 Two tables — `runs` (latest per lang+problem, PK) and `run_history`
@@ -1128,9 +1125,8 @@ the 60+ min that ran into the harness ceiling.
 
 **Surfacing real source-header bugs:** Round 4 also revealed two genuine
 correctness regressions that the old warm-bench harness never noticed —
-C p151 and C p199. Both are scale-encoded decimal-answer problems where the
-`// Answer:` source header was written as the decimal form (`0.xxxxxx`)
-rather than the scaled integer form the code actually returns (`xxxxxx`).
+C p151 and C p199. In both, the `// Answer:` source header was written in a
+different format from the value the code actually returns.
 The new fresh-process bench's strict canonical comparison correctly rejects
 these with `status='fail'`. The other 5 incomplete langs likely have the
 same bug at the same problems — predictable cross-lang signature, fixable
@@ -1235,8 +1231,8 @@ each one a memory-resident lesson learned the hard way:
 1. **Trusted-reference corruption.** Grep all 10 lang repos for comments
    admitting "matches cpp", "to reproduce", "mirror the truncation", etc.
    Three hits, all stale comments from the post-p254 cleanup (the original
-   port had faithfully reproduced a cpp int-truncation bug; the comments
-   document the fix). Sweep clean.
+   port had faithfully reproduced a cpp bug; the comments document the
+   fix). Sweep clean.
 
 2. **Solve-cache violations.** Grep for `OnceLock` / `sync.Once` /
    `_initialized` / `@lru_cache` / `_ANSWER = _compute()` across all langs
@@ -1366,11 +1362,11 @@ toward the cross-tier comparison stats.
 
 ### Why a trio is strictly stronger than a pair
 
-The 2026-05-25 p254 incident gave us a concrete case: cpp had an int
-truncation bug, several porting agents faithfully mirrored it because
+The 2026-05-25 p254 incident gave us a concrete case: cpp had a latent
+bug, several porting agents faithfully mirrored it because
 they accepted cpp as canonical without independent reasoning, and the bug
 sat for ~2 weeks before Rust caught it (by *refusing to compile* the
-mirror — Rust's stricter types surfaced what cpp's loose ones hid). With
+mirror — Rust's stricter compiler rejected what C++ had let through). With
 only two implementations, a shared misreading or shared bug propagates
 silently; the second implementation just confirms the first. A third
 independent implementation makes that failure mode much harder — all
@@ -1749,9 +1745,8 @@ first two found.
 ## Episode: The last hard problem, and the leak in the orchestrator's memory (2026-09)
 
 One frontier problem — p761 — resisted everything. Independent workers across
-several models ran for hours, built partial models that reproduced the
-problem's own worked examples to a few digits, and honestly reported that they
-could not reach the required eight. Go eventually got there after four resumed
+several models ran for hours, got partway, and honestly reported that they
+could not finish. Go eventually got there after four resumed
 sessions; Rust followed. C++ had to be filled with a *port* to complete the
 trio, and the port was flagged as exactly what the previous episode warned
 against: one witness wearing two coats.
@@ -1832,28 +1827,25 @@ dependency nobody had thought of as a toolchain.
 ## Episode: The problem that was filed as impossible (2026-09-26)
 
 One problem, p693, had sat outside the suite since July with a note that read
-like a closed case. The C++ solve was correct — it reproduced both of the
-statement's worked values — but it swept every (index, value) state, a
-quadratic space, and at full scale would need about 3.6 hours against a
-10-minute budget. Two shortcuts were tried and ruled out, and the note
+like a closed case. The C++ solve was correct — it reproduced the
+statement's worked values — but at full scale it would need about 3.6 hours
+against a 10-minute budget. Two shortcuts were tried and ruled out, and the note
 concluded: intractable, not a language problem, don't re-optimize. In August a
 Rust solve reached the same wall, faster but still hours, and reaffirmed the
 verdict.
 
 The verdict was wrong, and it took one sentence of doubt to find out. Asked
 whether some piece of math was missing, the orchestrating session stopped
-arguing about the total work and looked at the thing actually being asked for:
-a *maximum* over starting points. A fifteen-second probe at small scale — printing the per-start
-quantity and looking for pattern rather than cost — revealed structure in
-*which* start wins that the earlier analysis had never examined. It collapsed
-the search from every state to a few hundred cheap checks; full scale fell from
-hours to about ten seconds.
+arguing about the total work and looked again at what the statement actually
+asks for. A fifteen-second probe at small scale — looking for pattern rather
+than cost — revealed structure that the earlier analysis had never examined.
+Full scale fell from hours to about ten seconds.
 
 The first C++ and Rust versions of the new method were a port, one witness
-again. So a fresh Go worker was given only the statement, its two worked
+again. So a fresh Go worker was given only the statement, its worked
 values, and the fact that the naive method takes hours — no answer, no code,
-no verdict. It found a *different* sub-quadratic method, built on a provable
-pruning bound rather than the same structure, and agreed with the answer exactly. It also
+no verdict. It found a *different* fast method of its own and agreed with the
+answer exactly. It also
 corrected an example value the orchestrator had misremembered in its brief.
 The problem closed the suite's last open cell: 4,530 of 4,530.
 
@@ -1863,9 +1855,8 @@ The problem closed the suite's last open cell: 4,530 of 4,530.
 what was measured, which routes were ruled out and why, and which questions
 were never asked. Stored as a directive, the verdict outlived the evidence —
 each later session inherited the conclusion instead of the open question. And
-the size of a state space is not the cost of an answer: when the target is a
-maximum, the useful question is how the winner depends on the input, not how
-much work it takes to visit everything.
+the cost of the obvious method is not the cost of the answer: a cheap probe
+for structure is worth running before any verdict is filed.
 
 ## Episode: The compiler that already knew the question (2026-09-26/27)
 
