@@ -20,7 +20,6 @@ PE's publishing rule (projecteuler.net/about#publish) restricts public solution 
 - **No `data/*.json` bench files. No `*.db` files.** The public repo carries ONLY rendered narrative (RESULTS.md, JOURNEY.md, README.md) and charts/*.png|svg. All raw bench data lives in the **gitignored** `data/bench-private.db` (SQLite, with answer column).
 - The `sanitization_gate.py` pre-commit hook enforces this at the file-system boundary: any staged file under `data/` not on the small config-allowlist (`tiers.json`, `parked.json`, `difficulty.json`, `levels.json`) gets rejected. Leak prevention is now structural, not field-stripping.
 - The `readme_coverage_gate.py` pre-commit hook (runs after the sanitization gate) fails the commit when README.md's tier-table `N/M` counts, ranges, or "1 to <K>" intro disagree with `data/bench-private.db`. After benching a new problem, update those README lines in the same commit. Skips silently if the DB is absent. Hooks live in untracked `.git/hooks/pre-commit` — re-create it on a fresh clone.
-
 ### NEVER allowed in this repo (for problems >100)
 - **Answer values in any form** — no answers in MDs, RESULTS, READMEs, scripts. (For ≤100 narrative use is OK per the rule above.)
 - **Algorithm or technique names** — never pair a problem number above 100 with the method used to solve it ("<technique> for pNNN", "pNNN is really a <classical problem>", "pNNN needs <data structure>").
@@ -37,6 +36,7 @@ Before committing changes to this repo, scan for:
 - `grep -rE '"answer"' data/` — should return nothing for problems >100
 - New MDs/scripts that pair a specific problem number >100 with technique vocabulary
 - `data/*.json.bak` or similar backup files (these should be gitignored)
+- Before any push, scan every tracked text file (code comments and usage strings included, not only `data/`) against all >100 answers in the private DB — the data-file gate does not cover prose or comments
 
 ## Pre-publish ranking sanity check (added 2026-05-22)
 
@@ -57,7 +57,6 @@ Before any `git push origin main` that updates **RESULTS.md** or **charts/*.png*
 **The check:** after running `python3 report.py` (the regen entrypoint; see README), inspect the "Per-lang coverage in scope" block it prints to stdout — also reproduced as the rank table at the top of RESULTS.md. If a managed lang is in the top 3, OR a compiled lang is ranked below #6, **investigate before pushing.** Add a caveat to RESULTS.md if the issue can't be resolved in-session; do not push the ranking as authoritative.
 
 **Reference incident:** 2026-05-22 session 477aafc3 pushed a chart with C# at #1 over ARM64/Zig/C++. User caught it on review; investigation surfaced two structural bugs. Caveated chart now in place; multi-session cache-strip campaign queued.
-
 
 ## Verification protocol (cross-cutting reminder)
 

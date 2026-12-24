@@ -10,6 +10,13 @@ JavaScript, Python and ARM64 assembly**. The solutions live in nine private
 repos; this repo carries the method, the measurements (rendered, never raw) and
 the story of how it was built.
 
+**This is a benchmark, not an answer key.** It publishes timings, method and
+project history. It contains no answers, solution code, techniques or hints for
+any problem above 100. The few answers and code snippets in
+[JOURNEY.md](JOURNEY.md) are all for problems 1–100, which Project Euler's
+[publishing policy](https://projecteuler.net/about#publish) leaves open to
+discussion.
+
 ![Per-Invocation Cost — Foundation](charts/per_iter_total.png)
 
 ## Where things stand (2026-12-13)
@@ -32,10 +39,16 @@ the story of how it was built.
   JavaScript, Java and C# follow at roughly 2.5–3.5× the leader; Python trails
   at ~10×. Full tables and per-tier rankings are in [RESULTS.md](RESULTS.md).
 - **Above the Foundation tier, Rust and C++ are co-leads.** Over the ~810
-  problems in 201–1018, Rust's geometric mean is 0.98× C++ and it is faster on
+  problems in 201–1018 (figures last computed 2026-11-09, before problems
+  1019–1023 were added), Rust's geometric mean is 0.98× C++ and it is faster on
   52% of problems; Go runs at 1.29×. The Foundation band, being the easiest,
   understates Rust. See the JOURNEY episode
   ["Which language would we pick?"](JOURNEY.md#episode-which-language-would-we-pick-2026-10-01).
+- **Zig was the tenth language until December 2026.** With its compile-time
+  solves removed it measured within 1% of C, and as the only pre-1.0 toolchain
+  it needed a source migration every release. It was retired rather than
+  migrated; see the JOURNEY episode
+  ["The tenth language"](JOURNEY.md#episode-the-tenth-language-2026-12-13).
 
 ## How it works, in one paragraph
 
@@ -91,12 +104,7 @@ only rendered tables, narrative and charts. Answers live solely in the
 gitignored SQLite store `data/bench-private.db`, and a pre-commit hook
 ([`scripts/sanitization_gate.py`](scripts/sanitization_gate.py)) rejects any
 staged data file outside a small config allowlist. Narrative about problems
-above 100 stays at the level of process — never answers, techniques or hints.- **Zig was the tenth language until December 2026.** With its compile-time
-  solves removed it measured within 1% of C, and as the only pre-1.0 toolchain
-  it needed a source migration every release. It was retired rather than
-  migrated; see the JOURNEY episode
-  ["The tenth language"](JOURNEY.md#episode-the-tenth-language-2026-12-13).
-
+above 100 stays at the level of process — never answers, techniques or hints.
 
 ## Repo layout
 
